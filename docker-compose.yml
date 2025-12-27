@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  qwen3-embedding:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qwen3-embedding-service
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8080
+      - MODEL_NAME=qwen3-embedding-0.6b
+      - MODEL_PATH=/app/models/model.onnx
+      - TOKENIZER_PATH=/app/models/tokenizer
+      - WORKERS=1
+      - MAX_BATCH_SIZE=8
+      - MAX_BATCH_SIZE_ALL=256
+      - MAX_INPUT_LENGTH=1024
+      - LOG_LEVEL=INFO
+      - EXECUTOR_MAX_WORKERS=2
+      - TOKENIZER_EXECUTOR_WORKERS=4
+      - ONNX_INTER_OP_NUM_THREADS=1
+      - ONNX_LOG_SEVERITY_LEVEL=3
+    volumes:
+      - ./models:/app/models:ro
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
